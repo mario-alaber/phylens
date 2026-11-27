@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="701" viewBox="0 0 2048 701" role="img" aria-labelledby="title"><title id="title">PhyLens workflow</title>
+<rect width="2048" height="701" fill="white"/>
+<g fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M278 487 H451"/>
+<path d="M439 479 L451 487 L439 496"/>
+<path d="M718 487 H1331"/>
+<path d="M1319 479 L1331 487 L1319 496"/>
+<path d="M773 487 Q807 487 807 452 V270 Q807 234 843 234 H891"/>
+<path d="M879 226 L891 234 L879 243"/>
+<path d="M1158 234 H1211 Q1247 234 1247 270 V451 Q1247 487 1283 487"/>
+<path d="M1598 487 H1771"/>
+<path d="M1759 479 L1771 487 L1759 496"/>
+<path d="M1651 487 Q1687 487 1687 451 V327"/>
+<path d="M1678 339 L1687 327 L1696 339"/>
+<path d="M147 323 V377"/>
+<path d="M138 365 L147 377 L156 365"/>
+<path d="M587 380 V327"/>
+<path d="M578 339 L587 327 L596 339"/>
+<path d="M1027 128 V75"/>
+<path d="M1018 87 L1027 75 L1036 87"/>
+<path d="M1467 380 V327"/>
+<path d="M1458 339 L1467 327 L1476 339"/>
+<path d="M1907 380 V327"/>
+<path d="M1898 339 L1907 327 L1916 339"/>
+</g>
+<g><rect x="16.5" y="381.0" width="261" height="212" rx="40" fill="#a8cedf" stroke="#000" stroke-width="5.5"/><text x="147" y="498.2" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#000">RANKS</text></g>
+<g><rect x="456.5" y="381.0" width="261" height="212" rx="40" fill="#a8cedf" stroke="#000" stroke-width="5.5"/><text x="587" y="498.2" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#000">FOCAL</text></g>
+<g><rect x="896.5" y="129.0" width="261" height="212" rx="40" fill="#a8cedf" stroke="#000" stroke-width="5.5"/><text x="1027" y="246.2" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#000">GLOBAL</text></g>
+<g><rect x="1336.5" y="381.0" width="261" height="212" rx="40" fill="#a8cedf" stroke="#000" stroke-width="5.5"/><text x="1467" y="498.2" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#000">METADATA</text></g>
+<g><rect x="1776.5" y="381.0" width="261" height="212" rx="40" fill="#a8cedf" stroke="#000" stroke-width="5.5"/><text x="1907" y="498.2" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#000">SCORE</text></g>
+<g><rect x="49.0" y="264.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="147" y="299.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">taxonomy.tsv</text></g>
+<g><rect x="489.0" y="264.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="587" y="299.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">*focal.nwk</text></g>
+<g><rect x="929.0" y="12.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1027" y="47.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">*global.nwk</text></g>
+<g><rect x="1369.0" y="264.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1467" y="299.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">*metadata.tsv</text></g>
+<g><rect x="1589.0" y="264.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1687" y="299.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">summary.tsv</text></g>
+<g><rect x="1809.0" y="264.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1907" y="299.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">score.tsv</text></g>
+<g><rect x="49.0" y="566.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="147" y="601.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">taxon</text></g>
+<g><rect x="49.0" y="626.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="147" y="661.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">rank</text></g>
+<g><rect x="489.0" y="566.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="587" y="601.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">min_focal_size</text></g>
+<g><rect x="489.0" y="626.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="587" y="661.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">max_focal_size</text></g>
+<g><rect x="929.0" y="314.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1027" y="349.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">min_external_ratio</text></g>
+<g><rect x="929.0" y="374.0" width="196" height="58" rx="29" fill="white" stroke="#000" stroke-width="5.5"/><text x="1027" y="409.3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#000">max_global_size</text></g>
+</svg>

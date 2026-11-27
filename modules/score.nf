@@ -1,6 +1,8 @@
 def SCORE(groups, p, run_global) {
 
     def focal = groups.find { it.type == 'focal' }
+    if (focal == null)
+        return null
 
     def values = [
         focal?.taxonomic_coverage,
@@ -10,7 +12,9 @@ def SCORE(groups, p, run_global) {
 
     if (run_global) {
         def global = groups.find { it.type == 'global' }
-        values.add(global?.resolution_ratio)
+        if (global == null)
+            return null
+        values.add(global.resolution_ratio)
     }
 
     if (values.any { it == null || it == 'NA' })

@@ -52,7 +52,7 @@ workflow {
 
     paired_metadata = metadata
         .map { group -> tuple(group.id, group) }
-        .groupTuple(size: params.run_global ? 2 : 1)
+        .groupTuple()
     summary = metadata
         .collect()
         .map { rows ->
@@ -66,12 +66,14 @@ workflow {
         }
         .collectFile(name: 'summary.tsv', newLine: false)
     scores = paired_metadata
-        .map { id, pair -> [id: id, score: SCORE(pair, params.minkowski_p, params.run_global)] }
-        .collect()
+        .map { id, pair -> [id: id, focal_score: SCORE(pair, params.minkowski_p, false), combined_score: params.run_global ? SCORE(pair, params.minkowski_p, true) : null] }
+        .toList()
         .map { rows ->
-            rows.sort { a, b -> (b.score == null ? -1 : b.score) <=> (a.score == null ? -1 : a.score) }
-            (['id\tscore'] + rows.collect { row ->
-                "${row.id}\t${row.score == null ? 'NA' : row.score}"
+            rows.sort { a, b ->
+                ((b.focal_score == null ? -1 : b.focal_score) <=> (a.focal_score == null ? -1 : a.focal_score)) ?: (a.id <=> b.id)
+            }
+            (['id\tfocal_score\tcombined_score'] + rows.collect { row ->
+                "${row.id}\t${row.focal_score == null ? 'NA' : row.focal_score}\t${row.combined_score == null ? 'NA' : row.combined_score}"
             }).join('\n') + '\n'
         }
         .collectFile(name: 'scores.tsv', newLine: false)

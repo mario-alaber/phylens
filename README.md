@@ -12,7 +12,7 @@ PhyLens is a Nextflow pipeline that retrieves phylogenetic trees for taxonomic g
 2. **FOCAL:** retrieve each group's subtree and apply the focal tree size constraints.
 3. **GLOBAL (optional):** retrieve the smallest eligible ancestral subtree that satisfies the minimum external ratio and maximum global size.
 4. **METADATA:** calculate taxonomic coverage, taxonomic purity and topological resolution.
-5. **SCORE:** calculate a combined phylogenetic quality score for each sampled group, using focal metrics and, when enabled, global resolution.
+5. **SCORE:** calculate a focal quality score for each sampled group and, when available, a combined score including global resolution.
 
 A **focal tree** represents the taxonomic group of interest. Its **global tree** includes the focal clade and additional related lineages, providing a broader phylogenetic context. By default, both trees are retrieved. With `--run_global false`, GLOBAL is skipped and only focal trees are passed to METADATA and SCORE. The workflow diagram shows the full workflow with GLOBAL enabled. Execution provenance is collected separately by REPORT, a set of auxiliary Nextflow functions rather than an additional process.
 
@@ -70,7 +70,7 @@ Default values are defined in `params.config`. They can be edited in that file o
 | `rank` | `family` | Taxonomic rank to sample (e.g. `family`, `order`, `genus`). |
 | `min_focal_size` | `100` | Minimum number of focal tree tips. |
 | `max_focal_size` | `10000` | Maximum number of focal tree tips. |
-| `run_global` | `true` | Whether to retrieve global trees and include global resolution in the quality score. |
+| `run_global` | `true` | Whether to retrieve global trees and calculate the additional combined quality score. |
 | `min_external_ratio` | `0.25` | Minimum ratio of external tips to focal tips (only used when `run_global` is enabled). |
 | `max_global_size` | `25000` | Maximum number of global tree tips (only used when `run_global` is enabled). |
 | `minkowski_p` | `4` | Exponent of the Minkowski-based quality score (p ≥ 1). |
@@ -85,14 +85,14 @@ For example, a minimum external ratio of 0.25 requires a global tree to contain 
 
 ## Phylogenetic quality score
 
-The score uses three or four equally weighted metrics, depending on whether GLOBAL is enabled:
+Two scores are calculated using equally weighted metrics: `focal_score` uses the three focal metrics, while `combined_score` additionally includes global resolution when GLOBAL is enabled and a global tree is available.
 
 | Metric | Tree | Interpretation |
 | --- | --- | --- |
 | Taxonomic coverage | Focal | Proportion of reference terminal taxa represented in the tree. |
 | Taxonomic purity | Focal | Proportion of tree tips matching reference terminal taxa. |
 | Resolution ratio | Focal | Degree of topological resolution. |
-| Resolution ratio | Global | Degree of topological resolution (only included when `run_global` is enabled). |
+| Resolution ratio | Global | Degree of topological resolution (combined score only). |
 
 The score is based on the normalized, inverted Minkowski distance from an ideal vector of $n$ ones:
 
@@ -100,13 +100,17 @@ $$
 Q = 1 - \left(\frac{1}{n}\sum_{i=1}^{n}(1-x_i)^p\right)^{1/p}
 $$
 
-Here, $x_i$ denotes a quality metric, $p$ is the configurable exponent, and $n$ is the number of included metrics ($n=4$ with `run_global true` and $n=3$ with `run_global false`). Higher scores indicate better combined metric values; larger exponents penalize low individual metric values more strongly. Missing required metrics prevent calculation of a score. Both modes produce scores between 0 and 1, but scores from different modes are not directly comparable because they evaluate different sets of metrics.
+Here, $x_i$ denotes a quality metric, $p$ is the configurable exponent, and $n$ is the number of included metrics ($n=3$ for `focal_score` and $n=4$ for `combined_score`). Higher scores indicate better combined metric values; larger exponents penalize low individual metric values more strongly.
+
+Both scores range from 0 to 1. The focal score is independent of `run_global`. Missing required metrics yield `NA` for the affected score. If GLOBAL is disabled or no eligible global tree is found, the combined score is `NA`, but the focal score is still calculated when its metrics are available. The two scores assess different sets of metrics and should not be treated as interchangeable.
+
+`scores.tsv` always contains the columns `id`, `focal_score` and `combined_score`, sorted by descending focal score (missing scores last). Groups with focal metadata are retained even if global metadata is unavailable. If no focal trees are retained, the scores file contains only its header.
 
 The score is a screening criterion, not a measure of statistical support for individual branches or a guarantee of phylogenetic accuracy. Users should choose a quality threshold appropriate to their research question.
 
 ## Output
 
-Results are organized under `results/<taxon>/`. The repository includes [an example output for Galliformes](examples/Galliformes/) so that users can inspect the files without running the pipeline. The following layout illustrates a run with GLOBAL enabled.
+Results are organized under `results/<taxon>/`. The repository includes [an example output for Galliformes](examples/Galliformes/) so that users can inspect the files without running the pipeline. Archived example scores may use the previous single-score format. The following layout illustrates a run with GLOBAL enabled.
 
 ```text
 results/Galliformes/
@@ -134,7 +138,7 @@ results/Galliformes/
 | `*.global.nwk` | Global trees in Newick format (only generated when GLOBAL is enabled). |
 | `*.metadata.tsv` | Tree-level metadata and quality metrics. |
 | `summary.tsv` | Combined tree metadata across groups (focal only when GLOBAL is disabled). |
-| `scores.tsv` | Combined quality scores by group. |
+| `scores.tsv` | Focal and combined quality scores by group; combined scores are `NA` when unavailable. |
 
 With `--run_global false`, no new global trees or global metadata files are generated. Previously published global files are not automatically removed from an existing results directory.
 

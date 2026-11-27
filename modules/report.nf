@@ -1,4 +1,3 @@
-// Query OpenTree directly from the Nextflow launcher, not from a task.
 def REPORT_OPENTREE() {
     def result = [synthetic_tree: 'NA', synthetic_ott: 'NA', remote_ott: 'NA']
     def endpoints = ['tree_of_life/about', 'taxonomy/about']
@@ -27,7 +26,6 @@ def REPORT_OPENTREE() {
     return result
 }
 
-// Record the actual input file, even if its release label is unavailable.
 def REPORT_START(taxonomy, parameters, wf) {
     def versionFile = taxonomy.parent.resolve('version.txt')
     def digest = java.security.MessageDigest.getInstance('SHA-256')

@@ -1,0 +1,18 @@
+Package: phylens
+Title: What the Package Does (One Line, Title Case)
+Version: 1.2.0
+Authors@R: 
+    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
+Description: What the package does (one paragraph).
+License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
+    license
+Config/roxygen2/version: 8.1.2
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports: 
+    ape,
+    rotl,
+    utils
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

@@ -6,50 +6,24 @@ process GLOBAL {
     tuple val(group), path(focal_tree)
     val min_ratio
     val max
+    path r_lib
 
     output:
-    tuple val(group), path("${group.id}.global.nwk"), stdout
+    tuple val(group), path("${group.id}.global.nwk"), path('global_info.tsv'), optional: true
 
     script:
     """
-    Rscript -e '
-        library(rotl)
-        library(ape)
-
-        n_focal <- length(read.tree("${focal_tree}")[["tip.label"]])
-
-        ancestors <- tol_lineage(
-            tol_node_info(node_id = "${group.node_id}", include_lineage = TRUE)
-        )
-        sizes <- as.numeric(ancestors[["num_tips"]])
-        ratios <- (sizes - n_focal) / n_focal
-
-        candidates <- which(
-            ratios >= ${min_ratio} &
-            sizes <= ${max}
-        )
-
-        if (length(candidates) == 0) {
-            invisible(file.create("${group.id}.global.nwk"))
-            cat("NA,NA,NA")
-            quit(status = 0)
-        }
-
-        i <- candidates[which.min(sizes[candidates])]
-
-        node_id <- ancestors[["node_id"]][i]
-        external_ratio <- ratios[i]
-        ott_id <- if (grepl("^ott[0-9]+\$", node_id))
-            sub("^ott", "", node_id) else NA_character_
-
-        tree <- tol_subtree(node_id = node_id, label_format = "name_and_id")
-
-        tree[["tip.label"]] <- gsub("[^[:alnum:]_.-]", "_", tree[["tip.label"]])
-        tree[["node.label"]] <- gsub("[^[:alnum:]_.-]", "_", tree[["node.label"]])
-
-        write.tree(tree, "${group.id}.global.nwk")
-
-        cat(node_id, ott_id, external_ratio, sep = ",")
-    '
+    R_LIBS="${r_lib}" Rscript --vanilla - <<'RSCRIPT'
+    tree <- ape::read.tree("${focal_tree}")
+    result <- phylens::global(tree, ${min_ratio}, ${max}, node_id = "${group.node_id}")
+    if (!is.null(result)) {
+        ape::write.tree(result\$tree, "${group.id}.global.nwk")
+        info <- data.frame(node_id = result\$node_id,
+                           ott_id = format(result\$ott_id, scientific = FALSE, trim = TRUE),
+                           external_ratio = result\$external_ratio)
+        write.table(info, "global_info.tsv", sep = "\\t", row.names = FALSE,
+                    col.names = FALSE, quote = FALSE, na = "NA")
+    }
+    RSCRIPT
     """
 }

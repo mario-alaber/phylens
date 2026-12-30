@@ -1,6 +1,6 @@
 Package: phylens
 Title: Phylogenetic Sampling and Tree Quality Assessment
-Version: 1.3.0
+Version: 2.0.0
 Authors@R: 
     person(given = "Mario", family = "Alaber Díaz", email = "malaber@wrkbioinfo3.hsjdbcn.es", role = c("aut", "cre"))
 Description: Functions for systematic phylogenetic sampling, contextual tree retrieval,

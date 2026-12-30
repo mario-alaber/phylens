@@ -13,9 +13,7 @@ The scientific functions are implemented in a standalone [R package](package/), 
 
 ## Workflow
 
-<p align="center">
-  <img src="docs/workflow.svg" alt="PhyLens workflow" width="850">
-</p>
+![PhyLens workflow](docs/workflow.svg)
 
 All processing modules use the R library prepared by `INSTALL`. `REPORT` records run provenance independently of the processing tasks.
 
@@ -44,7 +42,7 @@ Conda integration is enabled in [`nextflow.config`](nextflow.config). The runtim
 
 ## Data
 
-Download a release of [Open Tree Taxonomy](https://tree.opentreeoflife.org/about/taxonomy-version/ott3.7). The following example uses OTT 3.7, the release used in the original PhyLens examples.
+Download a release of [Open Tree Taxonomy](https://tree.opentreeoflife.org/about/taxonomy-version/ott3.7). The following example uses OTT 3.7, the download series used for the archived example (whose local `version.txt` reports `3.7draft1`).
 
 Run these commands from a directory in which you want to keep your data and results:
 
@@ -57,6 +55,16 @@ tar -xzf data/ott3.7.tgz -C data
 The examples below assume the extracted taxonomy is at `data/ott3.7/taxonomy.tsv`. Keep the original `version.txt` in the same directory as `taxonomy.tsv` to allow the execution report to identify the local OTT release. The archive is not bundled with PhyLens.
 
 The local OTT file is used for taxonomic enumeration. Tree retrieval and the reference terminal taxa used for quality assessment are obtained from the online API.
+
+## Installation and updates
+
+Download or update the cached workflow directly from GitHub:
+
+```bash
+nextflow pull mario-alaber/phylens -r main
+```
+
+To retrieve a published revision, replace `main` with its release tag. The workflow can also be downloaded automatically on the first `nextflow run` invocation. No manual cloning is required.
 
 ## Usage
 
@@ -170,14 +178,20 @@ Custom Nextflow configuration can be supplied using `-c /path/to/custom.config`,
 
 ## Output structure
 
-Results are copied into `results/<taxon>/` by default. For example, a Galliformes run with global retrieval and visualization enabled can produce:
+Results are published under `results/<taxon>/` by default. The repository includes a complete [Galliformes example](examples/Galliformes/) generated with global retrieval and visualization enabled:
 
 ```text
 results/Galliformes/
 ├── ranks.tsv
-├── summary.tsv
-├── scores.tsv
 ├── report.tsv
+├── scores.tsv
+├── summary.tsv
+├── Megapodiidae/
+│   ├── Megapodiidae.focal.nwk
+│   ├── Megapodiidae.focal.metadata.tsv
+│   ├── Megapodiidae.global.nwk
+│   ├── Megapodiidae.global.metadata.tsv
+│   └── Megapodiidae.svg
 └── Phasianidae/
     ├── Phasianidae.focal.nwk
     ├── Phasianidae.focal.metadata.tsv
@@ -188,18 +202,14 @@ results/Galliformes/
 
 | Output | Description |
 | --- | --- |
-| `ranks.tsv` | Candidate taxonomic groups and OTT identifiers. |
+| [`ranks.tsv`](examples/Galliformes/ranks.tsv) | Candidate taxonomic groups and OTT identifiers. |
 | `*.focal.nwk` | Retained focal trees in Newick format. |
 | `*.global.nwk` | Eligible ancestral trees in Newick format. |
 | `*.metadata.tsv` | Individual tree metadata and quality metrics. |
-| `summary.tsv` | Aggregated tree metadata, one row per retained tree. |
-| `scores.tsv` | One row per retained focal group, with `focal_score` and `combined_score`, ordered by descending focal score. |
-| `*.svg` | Optional vector graphic of a focal tree within its global context. |
-| `report.tsv` | Execution provenance and Open Tree of Life version checks. |
-
-The actual groups and results depend on the input taxonomy, the online synthetic tree and the selected constraints. Global outputs and plots are absent for groups without an eligible global tree. Existing files in a previously used output directory are not automatically deleted; use a separate output directory for independent analyses.
-
-An archived example is available in [`examples/Galliformes/`](examples/Galliformes/). It is illustrative and may differ from the current output format or API results.
+| [`summary.tsv`](examples/Galliformes/summary.tsv) | Aggregated tree metadata, one row per retained tree. |
+| [`scores.tsv`](examples/Galliformes/scores.tsv) | Focal and combined quality scores, ordered by descending focal score. |
+| `*.svg` | Optional vector graphic highlighting the focal tree within its global context. |
+| [`report.tsv`](examples/Galliformes/report.tsv) | Execution provenance and Open Tree of Life version checks. |
 
 ## Standalone R package
 

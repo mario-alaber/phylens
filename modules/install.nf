@@ -1,10 +1,10 @@
 process INSTALL {
     conda "${projectDir}/env.yml"
     cache 'deep'
+    stageInMode 'copy'
 
     input:
-    path 'pkg/*'
-    path 'pkg/R/*'
+    path 'pkg'
 
     output:
     path 'phylens-lib'

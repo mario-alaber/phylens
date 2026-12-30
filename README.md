@@ -1,185 +1,249 @@
 # PhyLens
 
-**Systematic phylogenetic sampling and tree quality assessment using Open Tree of Life.**
+![Nextflow](https://img.shields.io/badge/Nextflow-DSL2-24B064?logo=nextflow&logoColor=white)
+![R](https://img.shields.io/badge/R-Package-276DC3?logo=r&logoColor=white)
+![Data source](https://img.shields.io/badge/Data%20source-Open%20Tree%20of%20Life-596579)
+![Release](https://img.shields.io/github/v/tag/mario-alaber/phylens?label=Release&color=305A91)
 
-PhyLens is a Nextflow pipeline that retrieves phylogenetic trees for taxonomic groups at a user-defined rank, optionally identifies their broader phylogenetic context, and evaluates their suitability for comparative analyses. It uses Open Tree Taxonomy (OTT) as a taxonomic reference and the Open Tree of Life synthetic tree as a source of phylogenetic relationships.
+A modular Nextflow pipeline for systematic phylogenetic sampling, contextual tree retrieval and tree quality assessment using the [Open Tree of Life](https://tree.opentreeoflife.org/).
+
+PhyLens identifies taxonomic groups at a specified rank within a root taxon, retrieves their corresponding subtrees from the synthetic tree, and optionally selects a larger ancestral subtree for each group. Taxonomic representation and topological resolution are quantified to support the selection of trees for downstream comparative analyses.
+
+The scientific functions are implemented in a standalone [R package](package/), while Nextflow handles task scheduling, parallel execution, environment management and result aggregation. No manual installation of the package is required to run the pipeline.
 
 ## Workflow
 
-![PhyLens workflow](docs/workflow.svg)
+<p align="center">
+  <img src="docs/workflow.svg" alt="PhyLens workflow" width="850">
+</p>
 
-1. **RANKS:** identify taxa of the requested rank within the specified root taxon.
-2. **FOCAL:** retrieve each group's subtree and apply the focal tree size constraints.
-3. **GLOBAL (optional):** retrieve the smallest eligible ancestral subtree that satisfies the minimum external ratio and maximum global size.
-4. **METADATA:** calculate taxonomic coverage, taxonomic purity and topological resolution.
-5. **SCORE:** calculate a focal quality score for each sampled group and, when available, a combined score including global resolution.
+All processing modules use the R library prepared by `INSTALL`. `REPORT` records run provenance independently of the processing tasks.
 
-A **focal tree** represents the taxonomic group of interest. Its **global tree** includes the focal clade and additional related lineages, providing a broader phylogenetic context. By default, both trees are retrieved. With `--run_global false`, GLOBAL is skipped and only focal trees are passed to METADATA and SCORE. The workflow diagram shows the full workflow with GLOBAL enabled. Execution provenance is collected separately by REPORT, a set of auxiliary Nextflow functions rather than an additional process.
+| Module | Description |
+| --- | --- |
+| `INSTALL` | Install the R package bundled with the selected pipeline revision into a task-specific library. |
+| `RANKS` | Enumerate taxa at the requested rank within the selected root taxon. |
+| `FOCAL` | Retrieve synthetic subtrees and apply focal tip-count limits. |
+| `GLOBAL` | Select the smallest ancestral subtree satisfying the external ratio and size constraints. |
+| `METADATA` | Calculate tip counts, taxonomic coverage, taxonomic purity and topological resolution. |
+| `SCORE` | Calculate focal and combined tree quality scores. |
+| `VISUALIZE` | Highlight focal branches within the global tree and export an SVG. |
+| `REPORT` | Record input identity, execution settings and Open Tree of Life version information. |
+
+A **focal tree** is the synthetic subtree returned for a target taxon; it may include taxa outside the requested taxonomic group. A **global tree** provides its broader phylogenetic context. Global retrieval and visualization can be disabled. Visualization requires an eligible global tree.
 
 ## Requirements
-- [Nextflow](https://www.nextflow.io/) 26.04.6 (tested version)
-- [Conda](https://docs.conda.io/) to manage the R dependencies defined in `env.yml`, including `rotl` and `ape`.
-- An internet connection to query the Open Tree of Life API.
-- A local copy of the Open Tree Taxonomy file (`taxonomy.tsv`).
 
-## Getting started
+- [Nextflow](https://www.nextflow.io/) >= 25.10 (workflow output syntax; 26.04.6 was used for earlier PhyLens development).
+- A Java runtime compatible with the selected Nextflow release.
+- [Conda](https://docs.conda.io/) or a compatible Nextflow-supported environment manager.
+- Internet access for retrieving the pipeline, resolving software dependencies and querying the Open Tree of Life API.
+- A local Open Tree Taxonomy (OTT) `taxonomy.tsv` file.
 
-Clone the repository:
+Conda integration is enabled in [`nextflow.config`](nextflow.config). The runtime environment is defined in [`env.yml`](env.yml), including `ape` and `rotl`. Nextflow installs the bundled R package into a separate library within its work directory and makes that library available to downstream tasks.
 
-```bash
-git clone https://github.com/mario-alaber/phylens.git
-cd phylens
-```
+## Data
 
-Download [OTT 3.7](https://tree.opentreeoflife.org/about/taxonomy-version/ott3.7) from Open Tree of Life, extract the archive and place `taxonomy.tsv` in the `data/` directory. Keep the accompanying `version.txt` beside `taxonomy.tsv` to allow the execution report to record the local OTT release. The taxonomy is not bundled with the repository.
+Download a release of [Open Tree Taxonomy](https://tree.opentreeoflife.org/about/taxonomy-version/ott3.7). The following example uses OTT 3.7, the release used in the original PhyLens examples.
 
-Run the pipeline using the default parameters:
+Run these commands from a directory in which you want to keep your data and results:
 
 ```bash
-nextflow run .
+mkdir -p data
+wget -O data/ott3.7.tgz https://files.opentreeoflife.org/ott/ott3.7/ott3.7.tgz
+tar -xzf data/ott3.7.tgz -C data
 ```
 
-To sample families within Galliformes instead:
+The examples below assume the extracted taxonomy is at `data/ott3.7/taxonomy.tsv`. Keep the original `version.txt` in the same directory as `taxonomy.tsv` to allow the execution report to identify the local OTT release. The archive is not bundled with PhyLens.
+
+The local OTT file is used for taxonomic enumeration. Tree retrieval and the reference terminal taxa used for quality assessment are obtained from the online API.
+
+## Usage
+
+### Run from GitHub
+
+PhyLens can be launched directly from GitHub, without cloning the repository or manually installing the R package. Nextflow retrieves and caches the workflow code and prepares its dependencies automatically.
 
 ```bash
-nextflow run . --taxon Galliformes --rank family
+nextflow run mario-alaber/phylens -r main -latest \
+    --input "$PWD/data/ott3.7/taxonomy.tsv" \
+    --taxon Galliformes \
+    --rank family
 ```
 
-You can also supply a taxonomy file stored elsewhere:
+This retrieves eligible family-level focal and global trees and calculates the corresponding quality metrics and scores.
+
+### Focal trees only
 
 ```bash
-nextflow run . --taxon Chordata --rank family --input /path/to/taxonomy.tsv
+nextflow run mario-alaber/phylens -r main -latest \
+    --input "$PWD/data/ott3.7/taxonomy.tsv" \
+    --taxon Chordata \
+    --rank order \
+    --run_global false
 ```
 
-To retrieve and assess focal trees only, without their broader phylogenetic context:
+### Focal and global trees with visualization
 
 ```bash
-nextflow run . --run_global false
+nextflow run mario-alaber/phylens -r main -latest \
+    --input "$PWD/data/ott3.7/taxonomy.tsv" \
+    --taxon Galliformes \
+    --rank family \
+    --run_visualize true \
+    --visualize_type fan
 ```
 
-Nextflow manages the software dependencies through the supplied Conda environment file. To resume a previous execution, append `-resume` to the command, keeping the Nextflow cache and work directory intact.
+### Revision selection and resuming
+
+The examples above follow the development branch (`main`); `-latest` refreshes the cached repository. For a reproducible analysis, replace `-r main -latest` with `-r TAG_OR_COMMIT`, using a published release tag or exact commit containing the required functionality. See [Releases](https://github.com/mario-alaber/phylens/releases).
+
+Append `-resume` to reuse eligible cached tasks. Keep the `.nextflow/` cache and the `work/` directory intact. Use `-output-dir /path/to/results` and `-work-dir /path/to/work` to store outputs and temporary files outside the launch directory if required.
 
 ## Parameters
 
-Default values are defined in `params.config`. They can be edited in that file or overridden using command-line arguments.
+Defaults are defined in [`params.config`](params.config). Override them using the corresponding command-line arguments.
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `input` | `data/taxonomy.tsv` (relative to the project directory) | Path to the local OTT taxonomy file. |
-| `taxon` | `Animalia` | Root taxon within which groups are sampled. |
-| `rank` | `family` | Taxonomic rank to sample (e.g. `family`, `order`, `genus`). |
-| `min_focal_size` | `100` | Minimum number of focal tree tips. |
-| `max_focal_size` | `10000` | Maximum number of focal tree tips. |
-| `run_global` | `true` | Whether to retrieve global trees and calculate the additional combined quality score. |
-| `min_external_ratio` | `0.25` | Minimum ratio of external tips to focal tips (only used when `run_global` is enabled). |
-| `max_global_size` | `25000` | Maximum number of global tree tips (only used when `run_global` is enabled). |
-| `minkowski_p` | `4` | Exponent of the Minkowski-based quality score (p ≥ 1). |
+| `--input` | `data/taxonomy.tsv` (relative to the launch directory) | Path to the local OTT taxonomy file. |
+| `--taxon` | `Animalia` | Root taxon for systematic sampling. |
+| `--rank` | `family` | Taxonomic rank (e.g. `order`, `family`, `genus`). |
+| `--min_focal_size` | `100` | Minimum focal tree tip count. |
+| `--max_focal_size` | `10000` | Maximum focal tree tip count. |
+| `--run_global` | `true` | Retrieve global trees and calculate combined scores. |
+| `--min_external_ratio` | `0.25` | Minimum number of additional global tips relative to the focal tip count. |
+| `--max_global_size` | `25000` | Maximum global tree tip count; cannot exceed 25000. |
+| `--minkowski_p` | `4` | Minkowski exponent ($p \ge 1$). |
+| `--run_visualize` | `false` | Export a visualization for each available focal–global pair. |
+| `--visualize_type` | `fan` | Plot style: `fan`, `phylogram` or `cladogram`. |
 
-The external ratio is defined as:
+The external ratio is defined as
 
 $$
-\mathrm{external\_ratio} = \frac{n_{\mathrm{global}}-n_{\mathrm{focal}}}{n_{\mathrm{focal}}}
+r_{\mathrm{ext}} = \frac{n_{\mathrm{global}} - n_{\mathrm{focal}}}{n_{\mathrm{focal}}},
 $$
 
-For example, a minimum external ratio of 0.25 requires a global tree to contain at least 25% more tips than the focal tree.
+where $n$ denotes the number of tips in the corresponding tree. The default threshold of 0.25 requires at least 25% additional tips in the global tree relative to the focal tree.
 
-## Phylogenetic quality score
+## Quality assessment
 
-Two scores are calculated using equally weighted metrics: `focal_score` uses the three focal metrics, while `combined_score` additionally includes global resolution when GLOBAL is enabled and a global tree is available.
+For a tree with tip set $T$ and reference terminal OTT identifier set $A$, PhyLens evaluates the following metrics:
 
-| Metric | Tree | Interpretation |
+| Metric | Definition | Interpretation |
 | --- | --- | --- |
-| Taxonomic coverage | Focal | Proportion of reference terminal taxa represented in the tree. |
-| Taxonomic purity | Focal | Proportion of tree tips matching reference terminal taxa. |
-| Resolution ratio | Focal | Degree of topological resolution. |
-| Resolution ratio | Global | Degree of topological resolution (combined score only). |
+| Taxonomic coverage | $\lvert T \cap A\rvert / \lvert A\rvert$ | Fraction of reference terminal taxa recovered in the tree. |
+| Taxonomic purity | $\lvert T \cap A\rvert / n_{\mathrm{tips}}$ | Fraction of tree tips represented by reference terminal taxa. |
+| Resolution ratio | $(b-1)/(n_{\mathrm{tips}}-2)$ | Proportion of branching internal nodes relative to a fully bifurcating rooted tree. |
 
-The score is based on the normalized, inverted Minkowski distance from an ideal vector of $n$ ones:
+Here, $b$ counts internal nodes with at least two children. Resolution is undefined for trees with two or fewer tips. When no reference OTT identifier is available, coverage and purity are recorded as `NA`; this may occur for global nodes identified only by a synthetic node ID.
+
+Quality scores are calculated as one minus the normalized Minkowski distance from an ideal vector of ones:
 
 $$
-Q = 1 - \left(\frac{1}{n}\sum_{i=1}^{n}(1-x_i)^p\right)^{1/p}
+Q = 1 - \left(\frac{1}{n}\sum_{i=1}^{n}(1-x_i)^p\right)^{1/p},
 $$
 
-Here, $x_i$ denotes a quality metric, $p$ is the configurable exponent, and $n$ is the number of included metrics ($n=3$ for `focal_score` and $n=4$ for `combined_score`). Higher scores indicate better combined metric values; larger exponents penalize low individual metric values more strongly.
+where $x_i$ represents a quality metric, $n$ is the number of included metrics and $p$ is the configured exponent. All included metrics have equal weight.
 
-Both scores range from 0 to 1. The focal score is independent of `run_global`. Missing required metrics yield `NA` for the affected score. If GLOBAL is disabled or no eligible global tree is found, the combined score is `NA`, but the focal score is still calculated when its metrics are available. The two scores assess different sets of metrics and should not be treated as interchangeable.
+| Score | Included metrics |
+| --- | --- |
+| `focal_score` | Focal coverage, focal purity and focal resolution. |
+| `combined_score` | The three focal metrics and global resolution. |
 
-`scores.tsv` always contains the columns `id`, `focal_score` and `combined_score`, sorted by descending focal score (missing scores last). Groups with focal metadata are retained even if global metadata is unavailable. If no focal trees are retained, the scores file contains only its header.
+Scores range from 0 to 1, with higher values indicating better agreement with the ideal metric values. Increasing $p$ gives greater influence to low-scoring metrics. A missing required metric yields `NA` for the corresponding score. If a global tree is not available, the focal score can still be calculated and the combined score is `NA`.
 
-The score is a screening criterion, not a measure of statistical support for individual branches or a guarantee of phylogenetic accuracy. Users should choose a quality threshold appropriate to their research question.
+These scores support tree screening and are not estimates of branch support, phylogenetic accuracy or statistical confidence. No universal quality threshold is imposed by the pipeline.
 
-## Output
+## Configuration
 
-Results are organized under `results/<taxon>/`. The repository includes [an example output for Galliformes](examples/Galliformes/) so that users can inspect the files without running the pipeline. Archived example scores may use the previous single-score format. The following layout illustrates a run with GLOBAL enabled.
+| File or directory | Purpose |
+| --- | --- |
+| [`main.nf`](main.nf) | Workflow orchestration and output publishing. |
+| [`nextflow.config`](nextflow.config) | Runtime settings, resource allocation, concurrency and output configuration. |
+| [`params.config`](params.config) | Default sampling, filtering, scoring and visualization parameters. |
+| [`env.yml`](env.yml) | Conda environment for the processing modules. |
+| [`modules/`](modules/) | Nextflow process definitions and reporting functions. |
+| [`package/`](package/) | R package source, documentation and tests. |
+
+Custom Nextflow configuration can be supplied using `-c /path/to/custom.config`, for example to select an HPC executor or adjust CPU, memory and concurrency limits. API-dependent tasks should be parallelized conservatively.
+
+## Output structure
+
+Results are copied into `results/<taxon>/` by default. For example, a Galliformes run with global retrieval and visualization enabled can produce:
 
 ```text
 results/Galliformes/
 ├── ranks.tsv
-├── report.tsv
-├── scores.tsv
 ├── summary.tsv
-├── Megapodiidae/
-│   ├── Megapodiidae.focal.nwk
-│   ├── Megapodiidae.global.nwk
-│   ├── Megapodiidae.focal.metadata.tsv
-│   └── Megapodiidae.global.metadata.tsv
+├── scores.tsv
+├── report.tsv
 └── Phasianidae/
     ├── Phasianidae.focal.nwk
-    ├── Phasianidae.global.nwk
     ├── Phasianidae.focal.metadata.tsv
-    └── Phasianidae.global.metadata.tsv
+    ├── Phasianidae.global.nwk
+    ├── Phasianidae.global.metadata.tsv
+    └── Phasianidae.svg
 ```
 
 | Output | Description |
 | --- | --- |
-| `report.tsv` | Execution parameters, input identity, software version and OpenTree version checks. |
-| `ranks.tsv` | Candidate taxonomic groups and their OTT identifiers. |
-| `*.focal.nwk` | Focal trees in Newick format. |
-| `*.global.nwk` | Global trees in Newick format (only generated when GLOBAL is enabled). |
-| `*.metadata.tsv` | Tree-level metadata and quality metrics. |
-| `summary.tsv` | Combined tree metadata across groups (focal only when GLOBAL is disabled). |
-| `scores.tsv` | Focal and combined quality scores by group; combined scores are `NA` when unavailable. |
+| `ranks.tsv` | Candidate taxonomic groups and OTT identifiers. |
+| `*.focal.nwk` | Retained focal trees in Newick format. |
+| `*.global.nwk` | Eligible ancestral trees in Newick format. |
+| `*.metadata.tsv` | Individual tree metadata and quality metrics. |
+| `summary.tsv` | Aggregated tree metadata, one row per retained tree. |
+| `scores.tsv` | One row per retained focal group, with `focal_score` and `combined_score`, ordered by descending focal score. |
+| `*.svg` | Optional vector graphic of a focal tree within its global context. |
+| `report.tsv` | Execution provenance and Open Tree of Life version checks. |
 
-With `--run_global false`, no new global trees or global metadata files are generated. Previously published global files are not automatically removed from an existing results directory.
+The actual groups and results depend on the input taxonomy, the online synthetic tree and the selected constraints. Global outputs and plots are absent for groups without an eligible global tree. Existing files in a previously used output directory are not automatically deleted; use a separate output directory for independent analyses.
 
-## Execution report
+An archived example is available in [`examples/Galliformes/`](examples/Galliformes/). It is illustrative and may differ from the current output format or API results.
 
-PhyLens automatically collects execution information at startup and writes `report.tsv` to `results/<taxon>/` on workflow completion. REPORT is implemented as auxiliary Nextflow functions in `modules/report.nf`, not as a separate process. No additional software or parameters are required.
+## Standalone R package
 
-The report contains two tab-separated columns, `parameter` and `value`:
+The same scientific functions are available directly in R. To install from GitHub, use `remotes` in an R environment with access to the package dependencies:
 
-| Field | Description |
-| --- | --- |
-| `phylens_revision`, `phylens_commit` | Pipeline revision and commit reported by Nextflow, when available. |
-| `nextflow_version` | Nextflow version used for the execution. |
-| `run_name` | Nextflow execution name. |
-| `execution_start`, `execution_end` | Execution timestamps. |
-| `execution_success` | Whether the workflow completed successfully. |
-| `resumed` | Whether execution was requested with `-resume`. |
-| `local_ott_version` | Local OTT release label read from `version.txt` beside `taxonomy.tsv`. |
-| `local_ott_sha256` | SHA-256 checksum of the local taxonomy file. |
-| `opentree_api` | API version used for the report queries (`v3`). |
-| `synthetic_tree_start`, `synthetic_tree_end` | Synthetic tree identifiers observed at startup and completion. |
-| `synthetic_ott_start`, `synthetic_ott_end` | OTT versions associated with the synthetic tree at startup and completion. |
-| `remote_ott_start`, `remote_ott_end` | Versions reported by the remote taxonomy service at startup and completion. |
-| `opentree_version_check` | Comparison of the three remote version fields between startup and completion. |
-| `param.*` | Pipeline parameter names and values, including `run_global`. |
+```r
+# Install remotes first if necessary:
+# install.packages("remotes", repos = "https://cloud.r-project.org")
+remotes::install_github("mario-alaber/phylens", ref = "main", subdir = "package")
+library(phylens)
+```
 
-Unavailable values are recorded as `NA`. In particular, Nextflow may not provide a revision or commit when running a local checkout with `nextflow run .`. Keep the original `version.txt` alongside `taxonomy.tsv` to record the local OTT release; the checksum is calculated even when this label is unavailable. The label itself is not independently verified against the taxonomy file contents.
+For a version-specific installation, set `ref` to the required release tag or commit. To sample and assess a single group:
 
-### Open Tree of Life versions
+```r
+groups <- ranks("data/ott3.7/taxonomy.tsv", "Galliformes", "family")
 
-The API version, synthetic tree release and taxonomy release are independent identifiers. The local taxonomy used by RANKS may also differ from the taxonomy used to construct the remote synthetic tree or from that exposed by the remote taxonomy service.
+if (nrow(groups) > 0) {
+    f <- focal(groups$ott_id[1])
+    if (!is.null(f)) {
+        g <- global(f)
+        fm <- metadata(f)
+        gm <- if (is.null(g)) NULL else metadata(g)
+        score(fm, gm)
+        if (!is.null(g)) visualize(f, g, type = "fan")
+    }
+}
+```
 
-The version check is `unchanged` when all three remote version fields are available and match at both observations, `changed` when at least one available pair differs, or `unknown` when a value is unavailable and no difference has been detected. A `changed` or `unknown` result triggers a warning.
+The package operates on individual groups and `phylo` objects; Nextflow is responsible for parallel execution in the pipeline. Function documentation is available through `help(package = "phylens")`.
 
 ## Reproducibility and limitations
 
-The execution report provides traceability but does not pin the online synthetic tree to a historical release. Matching version observations at startup and completion do not prove that the remote resources remained unchanged throughout the run. Results may therefore change as Open Tree of Life is updated, even with the same local taxonomy and pipeline parameters.
+The execution report stores the pipeline revision and commit when available, the Nextflow version, run parameters, execution status, the local taxonomy version label and SHA-256 checksum, and remote taxonomy and synthetic tree identifiers at the beginning and end of the run.
 
-Version queries are repeated even with `-resume`; cached trees may originate from an earlier release. For a fresh version-specific observation, run without `-resume` and archive the resulting trees together with their report. The report is replaced on subsequent runs in the same output directory.
+A fixed pipeline revision and local OTT release do not freeze the online synthetic tree or taxonomy API. The remote version check identifies observed changes, but cannot prove that resources were constant throughout the run. Cached results recovered with `-resume` may come from an earlier API release. For a fresh observation, run without `-resume` and archive the retrieved trees, report and exact software environment together.
 
-The report does not currently record uncommitted local code changes or the exact versions of R and its packages. For reproducible analyses, retain the pipeline revision or a copy of the executed code and the software environment alongside the results.
+The Conda dependencies are not locked to exact builds. Record the resolved R and package versions for formal reproducibility. Retrieved trees can contain polytomies and lack calibrated branch lengths. Taxonomic membership and the synthetic topology may disagree, including at the focal root.
 
-The retrieved trees summarize available phylogenetic and taxonomic information. They may contain polytomies and are not necessarily time-calibrated. The quality score does not establish that every resolved relationship has independent phylogenetic support.
+## References
 
+When using PhyLens in scientific work, identify the repository revision and OTT release, and cite the underlying data and software as appropriate:
+
+- Hinchliff et al. (2015). Synthesis of phylogeny and taxonomy into a comprehensive tree of life. *PNAS*. [doi:10.1073/pnas.1423041112](https://doi.org/10.1073/pnas.1423041112).
+- Michonneau, Brown & Winter (2016). rotl: an R package to interact with the Open Tree of Life data. *Methods in Ecology and Evolution*. [doi:10.1111/2041-210X.12593](https://doi.org/10.1111/2041-210X.12593).
+- Di Tommaso et al. (2017). Nextflow enables reproducible computational workflows. *Nature Biotechnology*. [doi:10.1038/nbt.3820](https://doi.org/10.1038/nbt.3820).
+- Consult `citation("ape")` in the R environment for the citation corresponding to the installed `ape` package.

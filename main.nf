@@ -15,15 +15,8 @@ workflow {
         REPORT_FINISH(report, workflow)
     }
 
-    package_files = ['DESCRIPTION', 'NAMESPACE'].collect {
-        file("${projectDir}/${it}", checkIfExists: true)
-    }
-    ['man', 'LICENSE', 'LICENSE.md', 'inst'].each { name ->
-        def item = file("${projectDir}/${name}")
-        if (item.exists()) package_files.add(item)
-    }
-    package_r = files("${projectDir}/R/*.R", checkIfExists: true)
-    INSTALL(package_files, package_r)
+    package_src = file("${projectDir}/package", checkIfExists: true)
+    INSTALL(package_src)
     r_lib = INSTALL.out
 
     RANKS(taxonomy, params.taxon, params.rank, r_lib)

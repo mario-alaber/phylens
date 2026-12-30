@@ -4,3 +4,13 @@ results/
 data/
 .Rhistory
 .RData
+
+# R development and local data
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rcheck/
+/*.tar.gz
+Rplots.pdf
+/data/
